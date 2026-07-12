@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Custos - Loteamento Controlado</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #2b5876;
+            --secondary-color: #4e4376;
+            --active-color: #28a745;
+            --background-color: #f4f7f6;
+            --card-background: #ffffff;
+            --text-color: #333333;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            font-size: 0.85rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--card-background);
+            min-height: 100vh;
+            box-shadow: 0 0 15px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* TELA DE CAPTURA (LOGIN) */
+        #login-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            flex-grow: 1;
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .login-box {
+            width: 100%;
+            max-width: 400px;
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border: 1px solid #e0e0e0;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--secondary-color);
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #dcdcdc;
+            border-radius: 6px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            box-sizing: border-box;
+        }
+
+        .btn-submit {
+            width: 100%;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-submit:hover {
+            background-color: var(--secondary-color);
+        }
+
+        /* CONTEÚDO DO SIMULADOR (OCULTO INICIALMENTE) */
+        #simulator-content {
+            display: none; /* Ativado via JS após validação */
+        }
+
+        .header-main {
+            padding: 12px 20px 5px 20px;
+            text-align: center;
+            background: #fff;
+        }
+
+        h1 { color: var(--primary-color); margin: 0 0 2px 0; font-size: 1.4rem; }
+        h2 { color: var(--primary-color); margin: 0 0 10px 0; font-size: 1.3rem; }
+        .subtitle { color: #666; margin: 0; font-size: 0.8rem; }
+
+        .fixed-top-panel {
+            position: sticky;
+            top: 0;
+            background: #ffffff;
+            z-index: 1000;
+            padding: 0 20px 10px 20px;
+            border-bottom: 2px solid #e0e0e0;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+        }
+
+        .section-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--secondary-color);
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 2px;
+            margin-top: 10px;
+            margin-bottom: 8px;
+        }
+
+        .praia-selector { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        @media (max-width: 600px) { .praia-selector { grid-template-columns: 1fr 1fr; } }
+
+        .btn-praia {
+            background-color: #f8f9fa; border: 1px solid #dcdcdc; padding: 8px;
+            font-size: 0.85rem; font-weight: 500; color: var(--text-color); border-radius: 6px; cursor: pointer; text-align: center;
+        }
+
+        .btn-praia.active {
+            background-color: var(--active-color) !important; color: white !important;
+            border-color: #1e7e34 !important; font-weight: 600 !important; box-shadow: 0 2px 6px rgba(40, 167, 69, 0.2);
+        }
+
+        .results-container { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        @media (max-width: 600px) { .results-container { grid-template-columns: 1fr; } }
+
+        .result-panel { background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); color: white; padding: 8px 12px; border-radius: 6px; text-align: center; }
+        .result-panel.highlight { background: linear-gradient(135deg, #11998e, #38ef7d); }
+        .result-main { font-size: 1.35rem; font-weight: 700; margin: 2px 0; }
+        .result-sub { font-size: 0.72rem; opacity: 0.9; text-transform: uppercase; letter-spacing: 0.3px; }
+
+        .slider-panel { background: #f1fcf4; border: 1px solid #c3e6cb; padding: 8px 12px; border-radius: 6px; }
+        .slider-header { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 0.85rem; }
+        .range-slider { width: 100%; -webkit-appearance: none; height: 6px; border-radius: 3px; background: #ddd; outline: none; margin: 6px 0; }
+        .range-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--active-color); cursor: pointer; }
+        .slider-footer { font-size: 0.7rem; color: #666; display: block; text-align: center; }
+
+        .scrollable-content { padding: 5px 20px 20px 20px; flex-grow: 1; background-color: #fafbfc; }
+        .info-panel { background-color: #f8f9fa; border-left: 4px solid var(--secondary-color); padding: 12px; border-radius: 4px; margin-bottom: 15px; }
+        .info-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 0.85rem; }
+        .legal-note { font-size: 0.75rem; color: #666; background-color: #fff3cd; border: 1px solid #ffeeba; padding: 6px 10px; border-radius: 4px; margin-bottom: 10px; }
+        .sub-cost-title { font-weight: 600; color: #555; margin-top: 8px; margin-bottom: 4px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.3px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- FASE DE LOGIN / IDENTIFICAÇÃO -->
+    <div id="login-screen">
+        <h2>Identificação do Morador</h2>
+        <p class="subtitle" style="margin-bottom: 20px;">Por favor, informe seus dados para acessar o simulador de custos.</p>
+        
+        <div class="login-box">
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label for="email">E-mail Cadastrado:</label>
+                    <input type="email" id="email" required placeholder="seuemail@exemplo.com">
+                </div>
+                <div class="form-group">
+                    <label for="bairroSelect">Seu Bairro / Região:</label>
+                    <select id="bairroSelect" required>
+                        <option value="" disabled selected>Selecione sua região...</option>
+                        <option value="I">Praia I</option>
+                        <option value="II">Praia II</option>
+                        <option value="III">Praia III</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-submit" id="btnEntrar">Acessar Simulador</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- FASE DO SIMULADOR (BLOQUEADO INICIALMENTE) -->
+    <div id="simulator-content">
+        <div class="header-main">
+            <h1>Simulador de Custos - Loteamento</h1>
+            <div class="subtitle">Estudo de viabilidade e adesão para acesso controlado (Lagoa Santa)</div>
+        </div>
+
+        <div class="fixed-top-panel">
+            <div class="section-title">1. Selecione o bairro</div>
+            <div class="praia-selector">
+                <button id="btn-I" class="btn-praia" onclick="selectPraia('I')">Praia I</button>
+                <button id="btn-II" class="btn-praia" onclick="selectPraia('II')">Praia II</button>
+                <button id="btn-III" class="btn-praia" onclick="selectPraia('III')">Praia III</button>
+                <button id="btn-TODOS" class="btn-praia" onclick="selectPraia('TODOS')">Todos</button>
+            </div>
+
+            <div class="section-title">4. Impacto Financeiro Estimado</div>
+            <div class="results-container">
+                <div class="result-panel">
+                    <div class="result-sub">Custo Total de Operação</div>
+                    <div class="result-main" id="totalGeral">R$ 0,00</div>
+                    <div class="result-sub">Despesa mensal fixa global</div>
+                </div>
+                <div class="result-panel highlight">
+                    <div class="result-sub">Valor Estimado por Lote Aderente</div>
+                    <div class="result-main" id="valorPorLote">R$ 0,00</div>
+                    <div class="result-sub">Valor estimado no boleto</div>
+                </div>
+            </div>
+
+            <div class="section-title">3. Simular Cenário de Adesão dos Moradores</div>
+            <div class="slider-panel">
+                <div class="slider-header">
+                    <span>Adesão: <span id="txtPercentualAdesao" style="color: var(--active-color);">100%</span></span>
+                    <span>Lotes Aderentes: <span id="txtLotesAderentes" style="color: var(--active-color);">0</span></span>
+                </div>
+                <input type="range" id="sliderAdesao" class="range-slider" min="51" max="100" value="100" oninput="updateCalculo()">
+                <span class="slider-footer">Mínimo legal exigido para fechamento: 51%</span>
+            </div>
+        </div>
+
+        <div class="scrollable-content">
+            <div class="section-title">2. Detalhamento Mensal da Taxa e Operação</div>
+            <div class="legal-note">
+                <strong>Rastreabilidade Jurídica:</strong> Taxa de concessão calculada conforme o <strong>Artigo 56, Parágrafo 3º da Lei Municipal nº 5.838/2026</strong>[cite: 1]. Custos operacionais e de arborização estimados conforme as complexidades físicas locais[cite: 2, 3].
+            </div>
+            
+            <div class="info-panel">
+                <div class="info-row">
+                    <span>Total de Lotes Cadastrados no Setor:</span>
+                    <span id="txtLotesTotais" style="font-weight: bold;">0 Lotes</span>
+                </div>
+                
+                <div class="sub-cost-title" style="margin-top: 12px;">A) Taxa de Concessão Onerosa (Prefeitura)</div>
+                <div class="info-row">
+                    <span>Concessão de Uso Legal (Art. 56 § 3º)</span>
+                    <span id="txtOutorgaMensal">R$ 0,00</span>
+                </div>
+
+                <div class="sub-cost-title">B) Portaria Virtual e Monitoramento</div>
+                <div class="info-row">
+                    <span>Mensalidade Portaria Virtual e Câmeras (Diplomata)</span>
+                    <span id="txtPortariaMensal">R$ 0,00</span>
+                </div>
+
+                <div class="sub-cost-title">C) Custos Operacionais e Administrativos</div>
+                <div class="info-row">
+                    <span>Pessoal (Func. Gerais p/ Varrição/Cal - Base Cedro)</span>
+                    <span id="txtCostPessoal">R$ 0,00</span>
+                </div>
+                <div class="info-row">
+                    <span>Consumo (Energia Elétrica / Água / Internet da Guarita)</span>
+                    <span id="txtCostConsumo">R$ 0,00</span>
+                </div>
+                <div class="info-row">
+                    <span>Manutenção Geral e Caixa p/ Podas (Ajustado p/ Perímetro Arbóreo)</span>
+                    <span id="txtCostManutencao">R$ 0,00</span>
+                </div>
+                <div class="info-row">
+                    <span>Administrativo (Administradora / Jurídico / Tarifas)</span>
+                    <span id="txtCostAdm">R$ 0,00</span>
+                </div>
+
+                <div class="info-row" style="border-top: 1px solid #e0e0e0; padding-top: 6px; margin-top: 8px;">
+                    <span style="font-weight: 500; color: var(--primary-color);">Custo Mensal Fixo Total do Setor (A + B + C):</span>
+                    <span id="txtCustoFixoTotal" style="font-weight: bold; color: var(--primary-color);">R$ 0,00</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // URL gerada no Passo 2 (Substitua após implantar o Apps Script)
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwVd6vey_vWxayYCGAa_7AqHq5HtGe_4VB_tSyTBh090Rn7DCHNs8RiQhdIKtNz_po/exec";
+
+    const CONFIG_PRAIAS = {
+        'I': { lotes: 85, outorgaMensal: 3917.65, portariaMensal: 5600.00, pessoal: 7922.48, consumo: 2124.81, manutencao: 4129.30, adm: 3600.27 },
+        'II': { lotes: 172, outorgaMensal: 7927.48, portariaMensal: 6999.00, pessoal: 7922.48, consumo: 3306.35, manutencao: 6749.60, adm: 5634.55 },
+        'III': { lotes: 80, outorgaMensal: 3687.20, portariaMensal: 6999.00, pessoal: 3961.24, consumo: 1832.12, manutencao: 2024.28, adm: 3474.80 },
+        'TODOS': { lotes: 337, outorgaMensal: 15532.33, portariaMensal: 19598.00, pessoal: 19806.20, consumo: 7263.28, manutencao: 12903.18, adm: 12709.62 }
+    };
+
+    let praiaSelecionada = 'III';
+
+    // Função de Captura Inicial (Login)
+    async function handleLogin(event) {
+        event.preventDefault();
+        const emailInput = document.getElementById('email').value;
+        const bairroInput = document.getElementById('bairroSelect').value;
+        const btn = document.getElementById('btnEntrar');
+
+        btn.innerText = "Carregando...";
+        btn.disabled = true;
+
+        // Envia os dados para salvar no Google Sheets de forma assíncrona (Fetch)
+        try {
+            await fetch(WEB_APP_URL, {
+                method: "POST",
+                mode: "no-cors", // Evita bloqueios iniciais locais
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: emailInput, bairro: "Praia " + bairroInput })
+            });
+        } catch (error) {
+            console.log("Aviso de rede (normal em ambientes locais ou sem URL configurada):", error);
+        }
+
+        // Libera o simulador e direciona o usuário para a região informada por ele
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('simulator-content').style.display = 'block';
+        selectPraia(bairroInput);
+    }
+
+    function selectPraia(praia) {
+        praiaSelecionada = praia;
+        const botoes = document.querySelectorAll('.btn-praia');
+        botoes.forEach(btn => btn.classList.remove('active'));
+        document.getElementById('btn-' + praia).classList.add('active');
+        document.getElementById('sliderAdesao').value = 100;
+        updateCalculo();
+    }
+
+    function updateCalculo() {
+        const dados = CONFIG_PRAIAS[praiaSelecionada];
+        const percentual = parseInt(document.getElementById('sliderAdesao').value);
+        const lotesAderentes = Math.ceil(dados.lotes * (percentual / 100));
+        
+        const custoFixoTotalSetor = dados.outorgaMensal + dados.portariaMensal + dados.pessoal + dados.consumo + dados.manutencao + dados.adm;
+        const valorIndividual = custoFixoTotalSetor / lotesAderentes;
+
+        document.getElementById('txtLotesTotais').innerText = dados.lotes + " Lotes";
+        document.getElementById('txtOutorgaMensal').innerText = dados.outorgaMensal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        document.getElementById('txtPortariaMensal').innerText = dados.portariaMensal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        document.getElementById('txtCostPessoal').innerText = dados.pessoal.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        document.getElementById('txtCostConsumo').innerText = dados.consumo.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        document.getElementById('txtCostManutencao').innerText = dados.manutencao.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        document.getElementById('txtCostAdm').innerText = dados.adm.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        document.getElementById('txtCustoFixoTotal').innerText = custoFixoTotalSetor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        
+        document.getElementById('txtPercentualAdesao').innerText = percentual + "%";
+        document.getElementById('txtLotesAderentes').innerText = lotesAderentes;
+        document.getElementById('totalGeral').innerText = custoFixoTotalSetor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        document.getElementById('valorPorLote').innerText = valorIndividual.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+</script>
+
+</body>
+</html>
